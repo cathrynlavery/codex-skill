@@ -26,6 +26,15 @@ npm install -g @openai/codex
 
 Configure your OpenAI API key.
 
+The automatic plan-review hook also needs Bash and `jq`:
+
+```bash
+brew install jq          # macOS
+sudo apt-get install jq  # Debian/Ubuntu
+```
+
+See the [jq download page](https://jqlang.org/download/) for other systems. If `jq` is missing, the hook skips the review and says so instead of failing.
+
 ## Supported Models
 
 The skill supports the current visible Codex lineup. Automatic plan reviews do not pin a model; they inherit your configured Codex default.
