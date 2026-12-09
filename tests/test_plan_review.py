@@ -95,6 +95,14 @@ class PlanReviewTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("plan review skipped (codex exited 127;", result.stderr)
 
+    def test_missing_jq_is_visible_and_non_blocking(self):
+        (self.bin_dir / "jq").unlink()
+        result = self.run_hook()
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("jq is not installed", json.loads(result.stdout)["systemMessage"])
+        self.assertIn("plan review skipped (jq is not installed", result.stderr)
+        self.assertFalse((self.project / "codex-args").exists())
+
     def test_no_plan_remains_silent_and_does_not_invoke_codex(self):
         result = self.run_hook(plan="")
         self.assertEqual(result.returncode, 0)

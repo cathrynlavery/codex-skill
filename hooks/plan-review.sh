@@ -12,6 +12,13 @@
 # Read hook input from stdin
 INPUT=$(cat)
 
+# Every step below parses the hook payload with jq; without it the review would be skipped silently
+if ! command -v jq >/dev/null 2>&1; then
+    echo 'codex-skill: plan review skipped (jq is not installed; see https://jqlang.org/download/).' >&2
+    echo '{"systemMessage": "Codex plan review skipped: jq is not installed. Install jq (https://jqlang.org/download/) to enable automatic plan review."}'
+    exit 0
+fi
+
 PLAN_CONTENT=""
 
 # Strategy 1: Get plan content directly from tool_response.plan (primary — this is
