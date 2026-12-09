@@ -28,6 +28,13 @@ case "$MODE" in
     *) MODE=advise ;;
 esac
 
+# Every step below parses the hook payload with jq; without it the review would be skipped silently
+if ! command -v jq >/dev/null 2>&1; then
+    echo 'codex-skill: plan review skipped (jq is not installed; see https://jqlang.org/download/).' >&2
+    echo '{"systemMessage": "Codex plan review skipped: jq is not installed. Install jq (https://jqlang.org/download/) to enable automatic plan review."}'
+    exit 0
+fi
+
 TIMEOUT=${CODEX_SKILL_REVIEW_TIMEOUT:-240}
 MODEL=${CODEX_SKILL_MODEL:-}
 EFFORT=${CODEX_SKILL_EFFORT:-}

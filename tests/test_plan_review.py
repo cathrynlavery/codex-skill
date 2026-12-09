@@ -377,6 +377,22 @@ class PlanReviewTests(unittest.TestCase):
         state = home / ".local" / "state" / "codex-skill"
         self.assertEqual(len(list(state.glob("bounced-*"))), 1)
 
+    def test_missing_jq_is_visible_and_non_blocking(self):
+        (self.bin_dir / "jq").unlink()
+        result = subprocess.run(
+            ["/bin/bash", str(HOOK)],
+            input=self.hook_input(),
+            text=True,
+            capture_output=True,
+            cwd=self.project,
+            env=self.hook_env(),
+            timeout=20,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("jq is not installed", json.loads(result.stdout)["systemMessage"])
+        self.assertIn("plan review skipped (jq is not installed", result.stderr)
+        self.assertFalse((self.project / "codex-args").exists())
+
     def test_no_plan_remains_silent_and_does_not_invoke_codex(self):
         result = self.run_hook(plan="")
         self.assertEqual(result.stdout, "")
