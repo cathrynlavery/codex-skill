@@ -81,6 +81,7 @@ MARKER="$STATE_DIR/bounced-${PLAN_KEY:0:200}"
 
 # The user sees why the review is missing; Claude is told not to claim it happened
 skip() {
+    [ "$MODE" = "revise" ] && rm -f "$MARKER"
     jq -n --arg msg "Codex plan review skipped ($1; check installation, authentication, and configuration). Codex output: $STATE_DIR/last-failure.log" \
         --arg context "The automatic Codex plan review did not run ($1). Do not tell the user that Codex reviewed this plan." \
         --arg event "$EVENT" \
@@ -131,42 +132,57 @@ fi
 
 # Stop Codex before the hook timeout so the user gets a clear skip message (exit 124 on
 # timeout, like timeout(1)). Codex runs in its own process group so that the commands it
-# spawned are stopped with it, on timeout and when this hook is cancelled.
+# spawned are stopped with it, on timeout and when this hook forwards a cancel signal.
 # macOS has no timeout(1), so perl comes first; GNU timeout is the fallback.
-if command -v perl >/dev/null 2>&1; then
-    perl -MPOSIX -e '
-        my $seconds = shift;
-        my $pid = fork() // exit 126;
-        if ($pid == 0) { setpgrp(0, 0); exec @ARGV or exit 127 }
-        setpgrp($pid, $pid);
-        # TERM the whole group, give it 2 s, then KILL whatever is left
-        sub stop_group {
-            my $code = shift;
-            kill "-TERM", $pid;
-            for (1 .. 20) {
-                last if waitpid($pid, POSIX::WNOHANG()) == $pid;
-                select(undef, undef, undef, 0.1);
+run_review() {
+    if command -v perl >/dev/null 2>&1; then
+        exec perl -MPOSIX -e '
+            my $seconds = shift;
+            my $pid = fork() // exit 126;
+            if ($pid == 0) { setpgrp(0, 0); exec @ARGV or exit 127 }
+            setpgrp($pid, $pid);
+            # TERM the whole group, give it 2 s, then KILL whatever is left
+            sub stop_group {
+                my $code = shift;
+                kill "-TERM", $pid;
+                for (1 .. 20) {
+                    last if waitpid($pid, POSIX::WNOHANG()) == $pid;
+                    select(undef, undef, undef, 0.1);
+                }
+                kill "-KILL", $pid;
+                waitpid($pid, 0);
+                exit $code;
             }
-            kill "-KILL", $pid;
+            $SIG{ALRM} = sub { stop_group(124) };
+            $SIG{HUP} = sub { stop_group(129) };
+            $SIG{INT} = sub { stop_group(130) };
+            $SIG{TERM} = sub { stop_group(143) };
+            alarm $seconds;
             waitpid($pid, 0);
-            exit $code;
-        }
-        $SIG{ALRM} = sub { stop_group(124) };
-        $SIG{HUP} = sub { stop_group(129) };
-        $SIG{INT} = sub { stop_group(130) };
-        $SIG{TERM} = sub { stop_group(143) };
-        alarm $seconds;
-        waitpid($pid, 0);
-        my $status = $?;
-        kill "-KILL", $pid;    # commands Codex left behind
-        exit(($status & 127) ? 128 + ($status & 127) : $status >> 8);
-    ' "$TIMEOUT" codex "${CODEX_ARGS[@]}" "$PROMPT" </dev/null >"$CODEX_LOG" 2>&1
-elif command -v timeout >/dev/null 2>&1; then
-    timeout -k 5 "$TIMEOUT" codex "${CODEX_ARGS[@]}" "$PROMPT" </dev/null >"$CODEX_LOG" 2>&1
-else
-    codex "${CODEX_ARGS[@]}" "$PROMPT" </dev/null >"$CODEX_LOG" 2>&1
-fi
+            my $status = $?;
+            kill "-KILL", $pid;    # commands Codex left behind
+            exit(($status & 127) ? 128 + ($status & 127) : $status >> 8);
+        ' "$TIMEOUT" codex "${CODEX_ARGS[@]}" "$PROMPT"
+    elif command -v timeout >/dev/null 2>&1; then
+        exec timeout -k 5 "$TIMEOUT" codex "${CODEX_ARGS[@]}" "$PROMPT"
+    else
+        exec codex "${CODEX_ARGS[@]}" "$PROMPT"
+    fi
+}
+
+run_review </dev/null >"$CODEX_LOG" 2>&1 &
+REVIEW_PID=$!
+CANCELLED=0
+# Claude Code cancels a hook by signalling the hook process; pass that on to the watchdog
+trap 'CANCELLED=1; kill -TERM "$REVIEW_PID" 2>/dev/null' HUP INT TERM
+wait "$REVIEW_PID"
 REVIEW_STATUS=$?
+# A trapped signal interrupts wait; wait again for the watchdog's own exit status
+if [ "$CANCELLED" -eq 1 ]; then
+    wait "$REVIEW_PID"
+    REVIEW_STATUS=$?
+fi
+trap - HUP INT TERM
 
 # Model and effort as the Codex log header reports them. The header ends before the
 # "user" line that starts the prompt.

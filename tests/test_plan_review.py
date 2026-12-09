@@ -189,6 +189,25 @@ class PlanReviewTests(unittest.TestCase):
         )
         self.assertEqual(third["hookSpecificOutput"]["permissionDecision"], "deny")
 
+    def test_skipped_review_clears_the_revise_marker(self):
+        concerns = "VERDICT: CONCERNS\n- Missing rollback steps."
+        first = self.output(
+            self.run_hook(CODEX_SKILL_PLAN_REVIEW="revise", STUB_REVIEW=concerns)
+        )
+        self.assertEqual(first["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertEqual(len(self.markers()), 1)
+
+        second = self.output(
+            self.run_hook(CODEX_SKILL_PLAN_REVIEW="revise", STUB_STATUS="1")
+        )
+        self.assertIn("codex exited 1", second["systemMessage"])
+        self.assertEqual(self.markers(), [])
+
+        third = self.output(
+            self.run_hook(CODEX_SKILL_PLAN_REVIEW="revise", STUB_REVIEW=concerns)
+        )
+        self.assertEqual(third["hookSpecificOutput"]["permissionDecision"], "deny")
+
     def test_verdict_is_parsed_after_blank_lines_and_markdown(self):
         review = "\n```\n**Verdict:** concerns\n- Race condition in step 2."
         out = self.output(self.run_hook(CODEX_SKILL_PLAN_REVIEW="revise", STUB_REVIEW=review))
@@ -333,6 +352,34 @@ class PlanReviewTests(unittest.TestCase):
         self.assertIn("codex exited 143", json.loads(stdout)["systemMessage"])
         self.assert_process_gone(codex_pid)
         self.assert_process_gone(int(grandchild.read_text()))
+
+    def test_cancelling_the_hook_process_stops_codex_and_its_commands(self):
+        proc = subprocess.Popen(
+            ["/bin/bash", str(HOOK)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            cwd=self.project,
+            env=self.hook_env(STUB_SLEEP="10", STUB_GRANDCHILD="1"),
+        )
+        proc.stdin.write(self.hook_input())
+        proc.stdin.close()
+        pids = self.project / "codex-pids"
+        grandchild = self.project / "grandchild-pid"
+        deadline = time.monotonic() + 5
+        while not (pids.exists() and grandchild.exists()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        codex_pid, _ = map(int, pids.read_text().split())
+        os.kill(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=10)
+        stdout = proc.stdout.read()
+        proc.stdout.close()
+        proc.stderr.close()
+        self.assert_process_gone(codex_pid)
+        self.assert_process_gone(int(grandchild.read_text()))
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("codex exited 143", json.loads(stdout)["systemMessage"])
 
     def test_without_perl_timeout_is_used(self):
         (self.bin_dir / "perl").unlink()
