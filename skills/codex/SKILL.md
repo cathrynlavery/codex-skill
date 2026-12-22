@@ -65,23 +65,22 @@ codex exec --sandbox workspace-write "Context: [Project name] ([tech stack]). Th
 ```
 
 ### Available Options (all optional)
-- `--model <model>` or `-m <model>`: Specify model (e.g., `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`)
-- `-c model_reasoning_effort=<level>`: Set reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`, and, where supported, `ultra`) — use config override, NOT `--reasoning-effort` (flag doesn't exist). Supported levels vary by model.
+- `--model <model>` or `-m <model>`: Specify model (e.g., `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna`)
+- `-c model_reasoning_effort=<level>`: Set reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`, and, where supported, `ultra` and `persistent`) — use config override, NOT `--reasoning-effort` (flag doesn't exist). Supported levels vary by model.
 
 ### Model Selection
-Codex currently exposes GPT-6.1 Sol and Terra, GPT-6 Astra, Sol and Luna, and the older GPT-5.6 family. The command examples intentionally do not pin a model, so automatic reviews inherit the user's configured Codex default and continue to follow Codex upgrades.
+The current Codex lineup (CLI 0.179, December 2026) is GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna. The command examples intentionally do not pin a model, so automatic reviews inherit the user's configured Codex default and continue to follow Codex upgrades.
 
-- **`gpt-6-astra`**: most capable model for complex, demanding work. Use for novel architecture, difficult debugging, security review, or the hardest cross-repository questions. Supports `low` through `ultra` reasoning and defaults to `low`.
-- **`gpt-6.1-sol`**: latest workhorse for coding and everyday work. Supports `low` through `ultra` reasoning and defaults to `medium`.
-- **`gpt-6.1-terra`**: balanced model for everyday coding and review. Supports `low` through `ultra` reasoning and defaults to `low`.
-- **`gpt-6-sol`**: previous-generation workhorse. Supports `low` through `ultra` reasoning and defaults to `medium`.
+- **`gpt-6.3-astra`**: most capable model. Use for coding, architecture, difficult debugging, security review and checks that matter. Supports `low` through `ultra` plus `persistent`, and defaults to `low`, so set the effort.
+- **`gpt-6.2-sol`**: fast workhorse for coding and everyday work. Supports `low` through `ultra` reasoning and defaults to `medium`.
+- **`gpt-6.1-terra`**: efficient model, strongest at visual understanding and computer use. Supports `low` through `ultra` reasoning and defaults to `low`.
 - **`gpt-6-luna`**: fast and affordable model for easier tasks. Supports `low` through `max` reasoning and defaults to `medium`.
 
-`gpt-5.6-sol`, `gpt-5.6-terra` and `gpt-5.6-luna` are still listed as older generations.
+`gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol` and `gpt-5.6-luna` are still listed as older generations. `gpt-5.6-sol` and `gpt-5.6-terra` retire on 2026-12-23.
 
-**When to escalate to Astra**: complex multi-file architecture analysis, novel algorithmic problems, security-critical review, or any case where another model gives a shallow answer. Use `-m gpt-6-astra -c model_reasoning_effort=high` (or `xhigh`/`max` for more depth).
+**When to escalate to Astra at extra-high effort**: complex multi-file architecture analysis, novel algorithmic problems, security-critical review, or any case where another model gives a shallow answer. Use `-m gpt-6.3-astra -c model_reasoning_effort=xhigh` (or `max` for more depth).
 
-**When to drop to luna**: trivial fact checks, quick lookups, or when you need fast, cheap answers and terra's depth is overkill.
+**When to drop to luna**: trivial fact checks, quick lookups, or when you need fast, cheap answers and a larger model is overkill.
 
 ### Performance Expectations
 **IMPORTANT**: Codex is designed for thoroughness over speed:
@@ -113,7 +112,7 @@ Note: Similar to how Codex looks for agent.md files, this project uses CLAUDE.md
 1. **Start Codex early**, then continue local analysis in parallel
 2. If timeout, retry with narrower scope and note the partial run
 3. For most reviews and verification, use the user's configured Codex default
-4. For architecture/novel questions, escalate with `-m gpt-6-astra -c model_reasoning_effort=high`
+4. For architecture/novel questions, escalate with `-m gpt-6.3-astra -c model_reasoning_effort=xhigh`
 5. For trivial fact checks where speed dominates, use `-m gpt-6-luna`
 6. Always quote path segments with metacharacters in shell examples
 

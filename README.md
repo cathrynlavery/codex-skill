@@ -41,13 +41,12 @@ The skill supports the current visible Codex lineup. Automatic plan reviews do n
 
 | Model | Default effort | Supported efforts | Best for |
 |-------|----------------|-------------------|----------|
-| `gpt-6-astra` | `low` | `low`–`ultra` | Most capable option for difficult architecture, debugging, security, and long-horizon work |
-| `gpt-6.1-sol` | `medium` | `low`–`ultra` | Latest workhorse for coding and everyday work |
-| `gpt-6.1-terra` | `low` | `low`–`ultra` | Balanced everyday coding and review |
-| `gpt-6-sol` | `medium` | `low`–`ultra` | Previous-generation workhorse |
+| `gpt-6.3-astra` | `low` | `low`–`ultra`, `persistent` | Most capable option for coding, architecture, debugging and security |
+| `gpt-6.2-sol` | `medium` | `low`–`ultra` | Fast workhorse for coding and everyday work |
+| `gpt-6.1-terra` | `low` | `low`–`ultra` | Visual understanding and computer use |
 | `gpt-6-luna` | `medium` | `low`–`max` | Fast and affordable checks |
 
-`gpt-5.6-sol`, `gpt-5.6-terra` and `gpt-5.6-luna` are still listed as older generations.
+`gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol` and `gpt-5.6-luna` are still listed as older generations. `gpt-5.6-sol` and `gpt-5.6-terra` retire on 2026-12-23.
 
 ## Installation
 
@@ -129,7 +128,7 @@ Set `CODEX_SKILL_PLAN_REVIEW` in the hook command or in your environment:
 
 For example, in `hooks.json` or `settings.json`: `"command": "CODEX_SKILL_PLAN_REVIEW=revise bash ${CLAUDE_PLUGIN_ROOT}/hooks/plan-review.sh"`.
 
-`CODEX_SKILL_MODEL` and `CODEX_SKILL_EFFORT` pin the model and reasoning effort for the review, for example `CODEX_SKILL_MODEL=gpt-6-astra CODEX_SKILL_EFFORT=medium`. They are passed to Codex as `-m` and `-c model_reasoning_effort=...`, which override both `~/.codex/config.toml` and a project `.codex/config.toml`. Unset or empty, Codex uses its configured default. The review headline shows the model and effort that Codex reported, for example `Codex second opinion on the plan (gpt-6-astra, medium):`.
+`CODEX_SKILL_MODEL` and `CODEX_SKILL_EFFORT` pin the model and reasoning effort for the review, for example `CODEX_SKILL_MODEL=gpt-6.3-astra CODEX_SKILL_EFFORT=medium`. They are passed to Codex as `-m` and `-c model_reasoning_effort=...`, which override both `~/.codex/config.toml` and a project `.codex/config.toml`. Unset or empty, Codex uses its configured default. The review headline shows the model and effort that Codex reported, for example `Codex second opinion on the plan (gpt-6.3-astra, medium):`.
 
 If Codex's answer has no `VERDICT:` line, the review is shown as "no verdict line", never as LGTM, and the plan is not sent back.
 
@@ -162,7 +161,7 @@ These consultation requests use read-only mode. To have Codex make changes, expl
 
 An explicit implementation request uses `--sandbox workspace-write` for edits and checks within the requested scope. No additional confirmation is needed for that same scope. Reviews do not automatically switch modes when a check needs to write files; they report the limitation. The automatic plan-review hook stays read-only even when the plan describes future edits.
 
-The skill uses your configured Codex default. For the hardest questions (novel architecture, deep analysis, or security review), explicitly select `gpt-6-astra` with high or greater reasoning effort. For trivial fact checks, select `gpt-6-luna`.
+The skill uses your configured Codex default. For the hardest questions (novel architecture, deep analysis, or security review), explicitly select `gpt-6.3-astra` with extra-high (`xhigh`) or greater reasoning effort. For trivial fact checks, select `gpt-6-luna`.
 
 ## Example Output
 

@@ -225,9 +225,9 @@ class PlanReviewTests(unittest.TestCase):
         self.assertEqual(self.markers(), [])
 
     def test_model_and_effort_are_passed_only_when_set(self):
-        self.run_hook(CODEX_SKILL_MODEL="gpt-6-astra", CODEX_SKILL_EFFORT="medium")
+        self.run_hook(CODEX_SKILL_MODEL="gpt-6.3-astra", CODEX_SKILL_EFFORT="medium")
         args = self.codex_args()
-        self.assertEqual(args[args.index(b"-m") + 1], b"gpt-6-astra")
+        self.assertEqual(args[args.index(b"-m") + 1], b"gpt-6.3-astra")
         self.assertEqual(args[args.index(b"-c") + 1], b'model_reasoning_effort="medium"')
         self.assertIn(b"Inspect the parser", args[-1])
 
