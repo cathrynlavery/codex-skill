@@ -1,4 +1,5 @@
-# Codex Skill for Claude Code
+#_includes/head-custom.html
+ #Codex Skill for Claude Code
 
 Give Claude Code a "second opinion" by letting it consult OpenAI's Codex CLI for independent verification.
 
